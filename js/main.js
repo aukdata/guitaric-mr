@@ -53,7 +53,7 @@ function panelView() {
   return {
     title: practice.title || "",
     progress: steps.length ? `${Math.min(practice.idx + 1, steps.length)} / ${steps.length}` : "",
-    feedback: practice.feedback, kind: practice.kind, where: practice.where, level: practice.level,
+    feedback: neck.cal ? neckCalLabel() : practice.feedback, kind: neck.cal ? "" : practice.kind, where: neck.cal ? "" : practice.where, level: practice.level,
     tabHost: $("tabHost"),
     step: done ? null : cur, nextStep: done ? null : next,
     buttons: [
@@ -67,7 +67,7 @@ function panelView() {
       { label: `×${rate.toFixed(Math.round(rate * 100) % 10 ? 2 : 1)}`, w: 130 },
       { id: "faster", icon: "plus" },
       { id: "mic", icon: "mic", on: !!practice.stream, color: PC.accent },
-      ...(xrActive() ? [{ id: "recenter", icon: "locate-fixed" }, { id: "exit", icon: "log-out" }] : [])
+      ...(xrActive() ? [{ id: "calibrate", icon: "guitar", on: !!neck.cal }, { id: "recenter", icon: "locate-fixed" }, { id: "exit", icon: "log-out" }] : [])
     ]
   };
 }
@@ -296,6 +296,7 @@ function panelPress(h) {
       break;
     }
     case "mic": practice.stream ? stopMic() : startMic(); break;
+    case "calibrate": neckStartCal(); break;
     case "recenter": xrRecenter(); break;
     case "exit": xrExit(); break;
   }

@@ -251,6 +251,7 @@ const panel = (() => {
 
   return {
     canvas, hit, draw, invalidate,
+    get buttons() { return st.buttons; },
     get version() { return st.version; },
     get dirty() { return st.dirty; },
     set view(v) { st.view = v; invalidate(); },

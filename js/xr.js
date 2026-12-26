@@ -4,6 +4,8 @@
 const xr = { session: null, gl: null, ref: null, quad: null, line: null, tex: null, texVersion: -1,
   pose: null, drag: null, press: new Map(), hits: new Map(), placeNext: true, lastT: 0 };
 const xrActive = () => !!xr.session;
+const GAZE_HOLD = 1.0; // seconds of looking that press a button
+xr.gaze = { id: null, t: 0, done: false };
 
 async function xrCheckSupport() {
   let ok = false;
@@ -100,6 +102,7 @@ function setupGL(gl) {
   xr.prog = { tex, col, texMVP: gl.getUniformLocation(tex, "uMVP"), texTex: gl.getUniformLocation(tex, "uTex"),
     colMVP: gl.getUniformLocation(col, "uMVP"), colColor: gl.getUniformLocation(col, "uColor") };
   xr.quad = quad; xr.line = line; xr.tex = t; xr.texVersion = -1;
+  neckSetupGL(gl);
   xr.mips = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
 }
 
@@ -158,7 +161,7 @@ async function enterMR() {
 }
 
 function xrExit() { if (xr.session) xr.session.end().catch(() => {}); }
-function xrRecenter() { xr.placeNext = true; }
+function xrRecenter() { PANEL.worldW = 1.1; xr.placeNext = true; }
 
 // the ray of an input source in this frame: { o, d } in the reference space
 function rayOf(frame, src) {
@@ -169,6 +172,7 @@ function rayOf(frame, src) {
 }
 
 function pointerDown(e, kind) {
+  if (kind === "select" && neckSelect(e)) return;
   const ray = rayOf(e.frame, e.inputSource);
   const h = ray && rayPanel(ray.o, ray.d);
   if (!h) return;
@@ -206,6 +210,7 @@ function onFrame(t, frame) {
   const viewer = frame.getViewerPose(xr.ref);
   if (!viewer) return;
   const head = p3(viewer.transform.position);
+  neckUpdate(frame, dt);
 
   // first frame (or ⌖): in front of the eyes, a little below them, facing the player
   if (xr.placeNext) {
@@ -233,13 +238,21 @@ function onFrame(t, frame) {
   let hover = null;
   xr.hits.clear();
   for (const src of session.inputSources) {
+    if (neck.follow && !src.hand && src.handedness === neck.follow.hand) continue; // (fixed to the headstock)
     const ray = rayOf(frame, src);
     if (!ray) continue;
     const h = rayPanel(ray.o, ray.d);
     xr.hits.set(src, { ray, h });
     if (h) { const w = panel.hit(h.x, h.y); if (w && w.type === "button") hover = w.id; }
   }
-  panel.hover = hover;
+  // looking at a button for a moment presses it (the hands stay on the guitar)
+  const look = { o: head, d: v3.rotq([0, 0, -1], viewer.transform.orientation) };
+  const lh = rayPanel(look.o, look.d), lw = lh && panel.hit(lh.x, lh.y);
+  const gazeId = lw && lw.type === "button" ? lw.id : null;
+  if (gazeId !== xr.gaze.id) xr.gaze = { id: gazeId, t: 0, done: false };
+  else if (gazeId && !xr.gaze.done && (xr.gaze.t += dt) >= GAZE_HOLD) { xr.gaze.done = true; panelPress({ type: "button", id: gazeId }); }
+  xr.gaze.h = lh;
+  panel.hover = hover || gazeId;
 
   const gl = xr.gl, layer = session.renderState.baseLayer;
   uploadPanel(gl);
@@ -272,6 +285,15 @@ function onFrame(t, frame) {
     // meter
     drawColorQuad(gl, vp, panelMatrix(xr.pose, mW, mH, [0, mY * H, 0.001]), [0.16, 0.2, 0.22, 1]);
     if (lv > 0) drawColorQuad(gl, vp, panelMatrix(xr.pose, mW * lv, mH, [-mW / 2 + mW * lv / 2, mY * H, 0.002]), [0.36, 0.77, 0.54, 1]);
+    // the gaze: a small dot, and the button being looked at filling up
+    if (xr.gaze.h) drawColorQuad(gl, vp, panelMatrix(xr.pose, 0.006, 0.006, [xr.gaze.h.lx, xr.gaze.h.ly, 0.003]), [0.9, 0.9, 0.9, 0.9]);
+    const gb = xr.gaze.id && !xr.gaze.done && xr.gaze.t > 0.15 && panel.buttons.find(b => b.id === xr.gaze.id);
+    if (gb) {
+      const k = Math.min(1, xr.gaze.t / GAZE_HOLD), bw = gb.w / PANEL.w * W, bh = gb.h / PANEL.h * H * k;
+      const cx = (gb.x + gb.w / 2) / PANEL.w * W - W / 2, by = H / 2 - (gb.y + gb.h) / PANEL.h * H;
+      drawColorQuad(gl, vp, panelMatrix(xr.pose, bw, bh, [cx, by + bh / 2, 0.002]), [0.04, 0.24, 0.4, 0.4]);
+    }
+    neckDraw(gl, vp, head);
     // pointers: a thin ray and a dot where it meets the panel
     for (const { ray, h } of xr.hits.values()) {
       const len = h ? h.t : 0.6, end = v3.add(ray.o, v3.scale(ray.d, len));
