@@ -1,9 +1,9 @@
 // Network-first for app files so updates show up right away; falls back to cache when offline.
 // (no-cache: GitHub Pages lets files be cached for 10 minutes, which could pair a new index.html with old scripts)
-const CACHE = "guitaric-mr-v1";
+const CACHE = "guitaric-mr-v2";
 const ASSETS = ["./", "index.html", "css/style.css", "css/xr.css",
   "js/shared/icons.js", "js/shared/core.js", "js/shared/songs.js", "js/shared/tab.js", "js/shared/player.js",
-  "js/shared/metronome.js", "js/shared/judge.js", "js/shared/songio.js", "js/panel.js", "js/xr.js", "js/main.js",
+  "js/shared/metronome.js", "js/shared/judge.js", "js/shared/songio.js", "js/panel.js", "js/xr.js", "js/main.js", "js/share.js", "js/vendor/qrcode.js", "js/vendor/jsqr.js",
   "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 
 self.addEventListener("install", e => {

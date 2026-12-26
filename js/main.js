@@ -332,7 +332,8 @@ function renderSongList() {
     more.type = "button"; more.className = "icon"; more.title = "その他"; more.setAttribute("aria-label", "その他");
     more.innerHTML = iconSvg("ellipsis");
     more.addEventListener("click", () => showMenu(more, [
-      { label: "この曲を書き出す", icon: "download", run: () => exportSongs([s], s.title || "guitaric") }
+      { label: "共有", icon: "share-2", run: () => openShare([s], s.title || "無題の曲") },
+      { label: "書き出す", icon: "download", run: () => exportSongs([s], s.title || "guitaric") }
     ]));
     li.append(open, more);
     ul.append(li);
@@ -340,6 +341,13 @@ function renderSongList() {
 }
 
 $("sMenu").addEventListener("click", e => showMenu(e.currentTarget, [
+  { label: "自分の曲をすべて共有", icon: "share-2", run: () => {
+    const mine = loadUserSongs();
+    if (!mine.length) { $("sMsg").textContent = "共有する自分の曲がありません"; return; }
+    openShare(mine, `自分の曲（${mine.length}曲）`);
+  } },
+  { label: "QRコードを読み取る", icon: "scan-qr-code", run: openScanner },
+  { label: "共有リンクから読み込む", icon: "clipboard-paste", run: pasteLink },
   { label: "自分の曲をすべて書き出す", icon: "download", run: () => {
     const mine = loadUserSongs();
     if (!mine.length) { $("sMsg").textContent = "書き出す自分の曲がありません"; return; }
@@ -353,7 +361,6 @@ $("sMenu").addEventListener("click", e => showMenu(e.currentTarget, [
     $("sMsg").textContent = importMessage(r);
   } },
 ]));
-// songs are written in Guitaric (on the same site, so the saved songs are shared)
 $("sEdit").addEventListener("click", () => { location.href = "https://aukdata.github.io/guitaric/#songs"; });
 
 /* ----- screens ----- */
@@ -389,19 +396,14 @@ $("pMR").addEventListener("click", enterMR);
 xrCheckSupport();
 
 $("panelSlot").append(panel.canvas);
-// a Guitaric share link (#s=…) opened here: save its songs, then practice the song (or list them)
+// a share link (#s=…) or one of several QR codes (#q=…) opened here (share.js), else the screen in the hash
 async function route() {
-  if (location.hash.startsWith("#s=")) {
-    const r = await addSongLink(location.href);
-    history.replaceState(null, "", location.pathname + location.search);
-    if (r) {
-      $("sMsg").textContent = importMessage(r);
-      if (r.added.length === 1) history.replaceState(null, "", "#practice/" + encodeURIComponent(r.added[0].id));
-    }
-  }
+  if (/^#[sq]=/.test(location.hash) && (await takeHash())) return;
   showView();
 }
-route();
+// (after share.js has loaded)
+document.addEventListener("DOMContentLoaded", route);
+
 
 // service worker only works over http(s); opening the file directly still works without it
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

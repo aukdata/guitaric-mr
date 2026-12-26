@@ -27,7 +27,9 @@ PC やスマートフォンのブラウザでも、同じパネルを画面上�
 ## 曲
 
 - [Guitaric](https://aukdata.github.io/guitaric/) と同じサイト（aukdata.github.io）にあるので、同じブラウザで Guitaric に保存した曲がそのまま一覧に出ます。曲の作成・編集は Guitaric で行います（一覧の鉛筆ボタン）。
-- 一覧の … から `.guitaric.json` の読み込み・書き出しができます。形式は Guitaric と同じなので、PC の Guitaric で書き出したファイルを Quest で読み込む、という使い方もできます。
+- 一覧の … から、曲を QR コードや共有リンクで送れます（1曲ずつは各曲の …、全曲まとめては一覧の右上の …）。長いときは QR コードが複数枚に分かれ、自動で切り替わります。
+- QR コードの読み取りは一覧の … から（カメラを使います）。Guitaric で作った QR コード・リンクも読めます。Quest では、サイトの設定（アドレスバー左の鍵）で「ヘッドセットのカメラ」を許可すると読み取れます。
+- 一覧の … から `.guitaric.json` の読み込み・書き出しもできます。形式は Guitaric と同じなので、PC の Guitaric で書き出したファイルを Quest で読み込む、という使い方もできます。
 
 ## 構成
 
@@ -37,6 +39,8 @@ PC やスマートフォンのブラウザでも、同じパネルを画面上�
 | --- | --- |
 | `index.html` `css/xr.css` | 曲の一覧と練習画面 |
 | `js/main.js` | 曲の一覧、練習の進行、マイク、お手本の再生 |
+| `js/share.js` | 共有リンク・QR コード（Guitaric の share.js を MR の一覧向けに変えたもの） |
+| `js/vendor/` | QR コードの生成（qrcode-generator, MIT）と読み取り（jsQR, Apache-2.0） |
 | `js/panel.js` | 練習パネル（canvas に描画。画面上と MR で共通） |
 | `js/xr.js` | MR（WebXR `immersive-ar`）：パネルの表示、ポインター、移動 |
 | `js/shared/` | Guitaric からコピーした共通ファイル（判定 `judge.js`、TAB 描画 `tab.js`、曲ファイル `songio.js` など） |
