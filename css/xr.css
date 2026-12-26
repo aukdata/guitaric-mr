@@ -1,0 +1,17 @@
+/* Guitaric MR: the page around the panel (the panel itself is drawn on a canvas, js/panel.js) */
+.xr-wrap { max-width: 1200px; gap: 14px; padding-block: 18px 32px; }
+.xr-head { display: flex; align-items: center; gap: 10px; }
+.xr-head .grow { flex: 1; }
+.xr-head h1 { font-size: 2rem; }
+.xr-mark { color: var(--accent); }
+button.icon.xr-enter { min-width: 64px; }
+button.icon.xr-enter svg.ic { width: 1.5em; height: 1.5em; }
+.xr-songs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.xr-songs li { display: flex; gap: 8px; align-items: stretch; }
+.song-open { flex: 1; min-width: 0; justify-content: space-between; padding: 16px 18px; font-size: 1.1rem; text-align: left; }
+.song-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song-date { color: var(--muted); font-size: .85rem; flex: none; font-family: var(--f-mono); }
+#panelSlot { display: flex; justify-content: center; }
+.xr-panel { width: 100%; max-width: 1200px; height: auto; aspect-ratio: 1600 / 1100; border-radius: 14px; touch-action: manipulation; user-select: none; }
+#tabHost { position: absolute; left: -20000px; top: 0; width: 1100px; }
+button.icon.xr-enter[hidden] { display: none; }
