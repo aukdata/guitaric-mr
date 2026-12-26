@@ -373,7 +373,7 @@ function showView() {
   updateMetronome();
   refresh();
 }
-window.addEventListener("hashchange", showView);
+window.addEventListener("hashchange", () => route());
 // another tab (Guitaric) saved a song: show it
 window.addEventListener("storage", e => { if (e.key === SONG_KEY && currentView === "songs") renderSongList(); });
 
@@ -389,7 +389,19 @@ $("pMR").addEventListener("click", enterMR);
 xrCheckSupport();
 
 $("panelSlot").append(panel.canvas);
-showView();
+// a Guitaric share link (#s=…) opened here: save its songs, then practice the song (or list them)
+async function route() {
+  if (location.hash.startsWith("#s=")) {
+    const r = await addSongLink(location.href);
+    history.replaceState(null, "", location.pathname + location.search);
+    if (r) {
+      $("sMsg").textContent = importMessage(r);
+      if (r.added.length === 1) history.replaceState(null, "", "#practice/" + encodeURIComponent(r.added[0].id));
+    }
+  }
+  showView();
+}
+route();
 
 // service worker only works over http(s); opening the file directly still works without it
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
