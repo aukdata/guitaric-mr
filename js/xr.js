@@ -102,7 +102,6 @@ function setupGL(gl) {
   xr.prog = { tex, col, texMVP: gl.getUniformLocation(tex, "uMVP"), texTex: gl.getUniformLocation(tex, "uTex"),
     colMVP: gl.getUniformLocation(col, "uMVP"), colColor: gl.getUniformLocation(col, "uColor") };
   xr.quad = quad; xr.line = line; xr.tex = t; xr.texVersion = -1;
-  neckSetupGL(gl);
   xr.mips = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
 }
 
@@ -161,7 +160,9 @@ async function enterMR() {
 }
 
 function xrExit() { if (xr.session) xr.session.end().catch(() => {}); }
-function xrRecenter() { PANEL.worldW = 1.1; xr.placeNext = true; }
+function xrRecenter() { xr.placeNext = true; }
+// (an earlier version kept a guitar calibration here)
+try { localStorage.removeItem("guitaricmr.neck"); } catch (e) {}
 
 // the ray of an input source in this frame: { o, d } in the reference space
 function rayOf(frame, src) {
@@ -172,7 +173,6 @@ function rayOf(frame, src) {
 }
 
 function pointerDown(e, kind) {
-  if (kind === "select" && neckSelect(e)) return;
   const ray = rayOf(e.frame, e.inputSource);
   const h = ray && rayPanel(ray.o, ray.d);
   if (!h) return;
@@ -210,7 +210,6 @@ function onFrame(t, frame) {
   const viewer = frame.getViewerPose(xr.ref);
   if (!viewer) return;
   const head = p3(viewer.transform.position);
-  neckUpdate(frame, dt);
 
   // first frame (or ⌖): in front of the eyes, a little below them, facing the player
   if (xr.placeNext) {
@@ -238,7 +237,6 @@ function onFrame(t, frame) {
   let hover = null;
   xr.hits.clear();
   for (const src of session.inputSources) {
-    if (neck.follow && !src.hand && src.handedness === neck.follow.hand) continue; // (fixed to the headstock)
     const ray = rayOf(frame, src);
     if (!ray) continue;
     const h = rayPanel(ray.o, ray.d);
@@ -293,7 +291,6 @@ function onFrame(t, frame) {
       const cx = (gb.x + gb.w / 2) / PANEL.w * W - W / 2, by = H / 2 - (gb.y + gb.h) / PANEL.h * H;
       drawColorQuad(gl, vp, panelMatrix(xr.pose, bw, bh, [cx, by + bh / 2, 0.002]), [0.04, 0.24, 0.4, 0.4]);
     }
-    neckDraw(gl, vp, head);
     // pointers: a thin ray and a dot where it meets the panel
     for (const { ray, h } of xr.hits.values()) {
       const len = h ? h.t : 0.6, end = v3.add(ray.o, v3.scale(ray.d, len));

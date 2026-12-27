@@ -185,27 +185,30 @@ const panel = (() => {
   }
 
   function drawButtons(v) {
-    const [y0, y1] = PA.btns, size = y1 - y0, gapX = 18;
-    const list = v.buttons;
-    const total = list.reduce((a, b) => a + (b.w || size) + gapX, -gapX);
+    const [y0, y1] = PA.btns, list = v.buttons;
+    // the row's natural width; narrower buttons and gaps when that is wider than the panel
+    const natural = list.reduce((a, b) => a + (b.w || (y1 - y0)) + 18, -18);
+    const k = Math.min(1, (PANEL.w - 48) / natural);
+    const size = (y1 - y0) * k, gapX = 18 * k, top = y0 + (y1 - y0 - size) / 2;
+    const total = natural * k;
     let x = (PANEL.w - total) / 2;
     st.buttons = [];
     for (const b of list) {
-      const w = b.w || size;
+      const w = (b.w || (y1 - y0)) * k;
       if (b.label && !b.id) { // a value shown between buttons
-        text(b.label, x + w / 2, y0 + size / 2, 34, PC.fg, { align: "center", mono: true });
+        text(b.label, x + w / 2, top + size / 2, 34 * k, PC.fg, { align: "center", mono: true });
         x += w + gapX; continue;
       }
       const hover = st.hover === b.id, pressed = st.pressed === b.id;
-      roundRect(x, y0, w, size, 22);
+      roundRect(x, top, w, size, 22 * k);
       g.fillStyle = b.on ? PC.accent : pressed ? PC.accentSoft : hover ? "#24303a" : PC.surface; g.fill();
       g.lineWidth = 3; g.strokeStyle = b.on || hover ? PC.accent : PC.line; g.stroke();
       const color = b.on ? "#fff" : b.color || PC.fg;
       const img = icon(b.icon, color);
-      const iw = b.badge ? 52 : 60;
-      if (img) g.drawImage(img, x + w / 2 - iw / 2 - (b.badge ? 12 : 0), y0 + size / 2 - iw / 2, iw, iw);
-      if (b.badge) text(b.badge, x + w / 2 + 26, y0 + size / 2 + 18, 30, color, { weight: 700, align: "center", mono: true });
-      st.buttons.push({ id: b.id, x, y: y0, w, h: size });
+      const iw = (b.badge ? 52 : 60) * k;
+      if (img) g.drawImage(img, x + w / 2 - iw / 2 - (b.badge ? 12 * k : 0), top + size / 2 - iw / 2, iw, iw);
+      if (b.badge) text(b.badge, x + w / 2 + 26 * k, top + size / 2 + 18 * k, 30 * k, color, { weight: 700, align: "center", mono: true });
+      st.buttons.push({ id: b.id, x, y: top, w, h: size });
       x += w + gapX;
     }
   }
